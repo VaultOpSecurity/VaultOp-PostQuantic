@@ -85,7 +85,7 @@ Fees are paid per transaction, not per amount. Each release or pocket payment is
 
 ## The mainnet trial, 10 December 2026
 
-The trial ran on a Windows laptop at level 80 with a 109,000-sat deposit. It paid withdrawals of 15,000, 7,000, 17,995 and 10,000 sats, and the chain keys were destroyed 6 minutes before the split was broadcast. Split: `bc73fe886c8a0374c110ddb5b9a619b79ed77f82dd8c69bdfd8013aa22238159` (view at mempool.space/tx/<txid>). The full transaction list is in the research paper.
+The trial ran on a Windows laptop at level 80 with a 109,000-sat deposit. It paid withdrawals of 15,000, 7,000, 17,995 and 10,000 sats, and the chain keys were destroyed 6 minutes before the split was broadcast. Split: `bc73fe886c8a0374c110ddb5b9a619b79ed77f82dd8c69bdfd8013aa22238159` (view at mempool.space/tx/<txid>). Every transaction, the accounting and the full report are in `results/`.
 
 ## Versions
 

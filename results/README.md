@@ -5,4 +5,4 @@
 
 Each line is one case: `codes` are the exit codes of the commands run (9 = the planned crash), `returned` is what came back to the owner's address in sats, `signatures` counts one-time signatures made, and `signed_twice` counts locks with two different signed transactions (always 0).
 
-The mainnet trial itself (10 December 2026) is described in the research paper, with every transaction id.
+The mainnet trial itself (10 December 2026): `mainnet_trial_2026-12-10.md`, with every transaction id, and the full report `VaultOp_Mainnet_Trial_Report_2026-12-10.pdf`.

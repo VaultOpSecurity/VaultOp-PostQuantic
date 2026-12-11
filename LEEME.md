@@ -81,7 +81,7 @@ python3 vault_public.py --dir trial-mainnet run
 - Reanudar después de una caída nunca repite un paso, nunca paga dos veces y nunca firma un candado con bytes distintos.
 - Reenvía los mismos bytes cuando una reorganización quita una confirmación.
 - `run --skip-unpayable`: marca como saltado un retiro que la bóveda ya no puede pagar y sigue con los destinos.
-- Pruebas: `tests/harness.py` provoca una caída en cada punto de guardado; resultados v3 (138 casos) y v4 en paralelo (136 casos) en `tests/crash_results/`.
+- Pruebas: `tests/harness.py` provoca una caída en cada punto de guardado; resultados de la v3 (138 casos) en `results/`.
 
 ## Cambio del kit v4 (10 dic 2026, tarde)
 
@@ -91,8 +91,8 @@ python3 vault_public.py --dir trial-mainnet run
 
 ## v5: configurable (10 dic 2026, noche)
 
-- Depositas lo que quieras (desde unos 85,000 sats; a nivel 80 hasta unos 1.25 BTC de bóveda, porque cada candado tiene tope de 0.5 BTC; más grande con `--level 88`). La bóveda se arma con lo que llega: 50 unidades, la misma escalera 10/5 + feeder del trial en mainnet.
+- Depositas lo que quieras (desde unos 85,000 sats hasta unos 1.25 BTC de bóveda, porque a nivel 80 cada candado tiene tope de 0.5 BTC; en mainnet solo nivel 80). La bóveda se arma con lo que llega: 50 unidades, la misma escalera 10/5 + feeder del trial en mainnet.
 - Después de sellarla: `withdraw MONTO` saca lo que quieras cuando quieras, redondeado al paso de la bóveda (1/50). Si no se puede exacto, la escalera paga un poco más y el extra se acredita al siguiente retiro. Todo llega a tu dirección: nada se queda atrapado.
 - `close` libera todo lo que queda a tu dirección y escribe el recibo.
 - Quitados: los destinos protegidos (recovery/owner/herederos). Los pagos van directo. El BIP 68 queda solo en el paso 2 del feeder (2 bloques): es el freno si alguien roba la llave del bolsillo y la librería.
-- Pruebas: caída en cada guardado, de depósito a close, resultados en `tests/crash_results/`.
+- Pruebas: caída en cada guardado, de depósito a close, 142 de 142 casos, resultados en `results/`.

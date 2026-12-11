@@ -83,6 +83,8 @@ if __name__ == '__main__':
         n = sum(1 for _ in open(os.path.join(BASE, 'baseline', 'saves')))
         print('saves in a clean run (plan + run):', n, flush=True)
     step = int(os.environ.get('HARNESS_STEP', 1))
-    for k in range(start, n + 1, step):
-        for mode in ('before', 'after'):
-            r = case(f'{k}-{mode}', f'{k}:{mode}'); print(r, flush=True); res.write(json.dumps(r) + '\n'); res.flush()
+    todo = [c for c in os.environ.get('HARNESS_CASES', '').split(',') if c] or \
+           [f'{k}-{m}' for k in range(start, n + 1, step) for m in ('before', 'after')]
+    for c in todo:                                              # HARNESS_CASES: resume a list of cases, e.g. 8-after,49-before
+        k, mode = c.split('-')
+        r = case(c, f'{k}:{mode}'); print(r, flush=True); res.write(json.dumps(r) + '\n'); res.flush()

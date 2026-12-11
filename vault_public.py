@@ -140,6 +140,7 @@ def load():
     global U
     st = _load()
     if st.get('U'): U = st['U']
+    if 'room' not in st: st['room'] = st.get('nonce', 0)        # state from an older kit
     st.setdefault('requests', [15_000, 7_000, 18_000, 10_000] if st.get('chains') and 'U' not in st else [])   # state from the older kit
     return st
 
@@ -171,6 +172,7 @@ def cmd_plan(a, be=None):
     net, _, _ = NETS[a.network]
     if a.network == 'mainnet':
         if not a.i_accept_the_risk: sys.exit('mainnet needs --i-accept-the-risk: unaudited code, test amounts only')
+        if a.level != 80: sys.exit('mainnet takes level 80 only: 64 and 72 are test levels, and 88 has not run in a complete vault')
         rec = os.path.join(os.path.dirname(DIR), 'testnet4-receipt.json')
         if not os.path.exists(rec) and not a.skip_rehearsal:
             sys.exit('mainnet needs a finished testnet4 rehearsal (testnet4-receipt.json next to this folder)')
@@ -187,7 +189,7 @@ def cmd_plan(a, be=None):
     dep_key, dep_pub = keypair()
     reqs = [int(x) for x in a.withdrawals.split(',')] if getattr(a, 'withdrawals', None) else []
     st = dict(network=a.network, ret=a.return_address, ret_key=ret_key, feerate=fr, F=F, Fp=Fp, Fd=Fd, level=level,
-              protected=False, nonce=256 if level <= 80 else 4096, split_fee=fr * SPLIT_VB, chains=None, U=None,
+              protected=False, room=256 if level <= 80 else 8192, split_fee=fr * SPLIT_VB, chains=None, U=None,
               dep_key=dep_key, dep_pub=dep_pub, stage='await_deposit', requests=reqs,
               txs={}, events=[], req_i=0, W=0, pocket=[], keys_destroyed=None)
     st['dep_addr'] = segwit_address(net, 0, hash160(dep_pub))
@@ -206,17 +208,21 @@ def cmd_plan(a, be=None):
     log(f'payouts go to {a.return_address}; withdraw later with: withdraw AMOUNT')
 
 
+def ch_room(st): return max(ch['n'] for ch in st['chains']) * st['room']   # most a last step's anchor can hold
+
+def pocket_room(st): return max(4_000, st.get('room', 0))     # fee-step room a pocket payment keeps
+
 def size_vault(st, unit):
     """Build the chain plan for a vault of UNITS units of `unit` sats: the structure validated on mainnet, scaled."""
     global U
     F, Fp, Fd = st['F'], st['Fp'], st['Fd']
-    budget = 3 * (Fp + ANCHOR) + 4_000                           # pocket payments one feed may fund, plus nonce room
+    budget = 3 * (Fp + ANCHOR) + pocket_room(st)                # pocket payments one feed may fund, plus fee-step room
     chains = []
     for d, n in sorted(LADDER.items(), reverse=True):
         chains.append(dict(kind='ladder', d=d, n=n, out=d * unit + Fd))  # pays the owner address directly
     chains.append(dict(kind='feeder', d=FEED_UNITS, n=FEED_STEPS, out=FEED_UNITS * unit + budget))
     for ch in chains:
-        ch['value'] = ch['n'] * (ch['out'] + F + ANCHOR) + st['nonce']
+        ch['value'] = ch['n'] * (ch['out'] + F + ANCHOR + st['room'])   # fee-step room for every step of the chain
         assert ch['n'] * ch['d'] * unit <= 50_000_000 or st['level'] >= 88, 'above the 0.5 BTC cap for 80.09 bits'
     st['chains'], st['U'], U = chains, unit, unit
     st['nxt'] = {i: 0 for i in range(len(chains))}
@@ -253,7 +259,7 @@ def reachable(st, tx):
                 bad.append(f'output {k}: stored next step does not verify against it')
             continue
         if spk in pocket:
-            if value < st['Fp'] + ANCHOR + 4_000: bad.append(f'output {k}: pocket lock of {value:,} sats cannot pay its own fee')
+            if value < st['Fp'] + ANCHOR + pocket_room(st): bad.append(f'output {k}: pocket lock of {value:,} sats cannot pay its own fee')
             continue
         bad.append(f'output {k} ({value:,} sats): no stored step and no saved secret can spend it')
     return bad
@@ -302,6 +308,7 @@ def cmd_run(a, be=None):
     global SKIP_UNPAYABLE; SKIP_UNPAYABLE = bool(getattr(a, 'skip_unpayable', False))
     st = load(); be = be or backend(st['network'])
     net = NETS[st['network']][0]
+    if st['stage'] == 'refunded': log(f'this vault was refunded before sealing: {st["txs"]["refund"]["txid"]}'); return
     if st['stage'] == 'await_deposit':
         if st['network'] == 'regtest':
             parts = int(os.environ.get('SELFTEST_DEPOSITS', 1))         # several small deposits, as from faucets
@@ -414,11 +421,12 @@ def sign_all(st, be):
             out_spk = ch['dests'][i]['spk'] if ch['kind'] == 'ladder' else wsh(ch['pockets'][i].script)
             tx.outputs.append((ch['out'], out_spk))
             if not last: tx.outputs.append((prev[2] - ch['out'] - st['F'] - ANCHOR, wsh(ch['locks'][i + 1].script)))
-            nb = st.get('nonce', 0)                               # older plans: the nonce moved the payment itself
-            tx.outputs.append((prev[2] - ch['out'] - st['F'] if (last and nb) else ANCHOR, P2A))
+            nb = st['room']
+            tx.outputs.append((prev[2] - ch['out'] - st['F'] if last else ANCHOR, P2A))   # last: the anchor holds the room left
             seq = DELTA_FEED if (ch['kind'] == 'feeder' and i > 0) else NO_REL   # BIP 68 only where it is needed
-            if last and nb: tries, secs, steps = grind(lock, tx, prev[2], seq, 1, max_steps=nb)   # payment stays exact
-            else: tries, secs, steps = grind(lock, tx, prev[2], seq, 1 if not last else 0)
+            if last:                                              # payment stays exact; never below the 240-sat anchor
+                tries, secs, steps = grind(lock, tx, prev[2], seq, 1, max_steps=tx.outputs[1][0] - ANCHOR + 1)
+            else: tries, secs, steps = grind(lock, tx, prev[2], seq, 1, max_steps=nb)   # at most `room` per step
             log(f'signed {ch["kind"]} {ch["d"]} step {i + 1}: {tries:,} tries, {secs:.0f} s, fee step {steps}')
             ch['txs'].append(dict(tx=tx, amount=prev[2], lock_spk=wsh(lock.script)))
             save(st)                                              # each signature is kept as soon as it exists
@@ -431,7 +439,7 @@ def sign_all(st, be):
     ok = all(consensus_ok(r['tx'].serialize().hex(), r['lock_spk'], r['amount']) for r in rel)
     ok &= len({r['tx'].inputs[0].outpoint() for r in rel}) == len(rel)
     ok &= all(spk in known for r in rel for _, spk in r['tx'].outputs)
-    ok &= all(sum(1 for v, s in r['tx'].outputs if s == P2A and ANCHOR <= v <= ANCHOR + st.get('nonce', 0)) == 1 for r in rel)
+    ok &= all(sum(1 for v, s in r['tx'].outputs if s == P2A and ANCHOR <= v <= ANCHOR + ch_room(st)) == 1 for r in rel)
     if not ok: sys.exit('validator refused the library: nothing deleted, nothing broadcast')
     log(f'validator: {len(rel)} releases accepted by the consensus library, one per lock, outputs only to the vault')
     lib = {f'{ch["kind"]}{ch["d"]}': [r['tx'].serialize().hex() for r in ch['txs']] for ch in st['chains']}
@@ -509,14 +517,14 @@ def pocket_pay(st, be, net, r):
         tx.outputs.append((r * U, script_of_address(st['ret'], net)))
         change = u['value'] - r * U - st['Fp'] - ANCHOR
         if left > 0:                                            # units left: change to a fresh pocket lock
-            if change < left * U + st['Fp'] + ANCHOR + 4_000: sys.exit('pocket fee budget too small: planning error')
+            if change < left * U + st['Fp'] + ANCHOR + pocket_room(st): sys.exit('pocket fee budget too small: planning error')
             tx.outputs.append((change, wsh(new.script)))
-        elif change >= 4_000:                                   # only fee budget left: back to the owner
+        elif change >= pocket_room(st):                                   # only fee budget left: back to the owner
             tx.outputs.append((change, script_of_address(st['ret'], net)))
         else:
             sys.exit('pocket fee budget too small for an exact payment: planning error')
         tx.outputs.append((ANCHOR, P2A))
-        grind(u['lock'], tx, u['value'], NO_REL, 1)            # the fee nonce moves the change, never the payment
+        grind(u['lock'], tx, u['value'], NO_REL, 1, max_steps=pocket_room(st))   # the fee nonce moves the change, never the payment
         if not consensus_ok(tx.serialize().hex(), wsh(u['lock'].script), u['value']): sys.exit('pocket payment refused')
         st['txs'][name] = dict(txid=tx.txid(), raw=tx.serialize().hex())
         u['lock'] = None; u['status'] = 'Committed'; save(st)  # bytes stored and pocket secret gone in one save
@@ -537,7 +545,7 @@ def left_units(st):
 
 def pocket_can_pay(st, u, r):
     left = u['units'] - r; change = u['value'] - r * U - st['Fp'] - ANCHOR
-    return left >= 0 and (change >= left * U + st['Fp'] + ANCHOR + 4_000 if left > 0 else change >= 4_000)
+    return left >= 0 and (change >= left * U + st['Fp'] + ANCHOR + pocket_room(st) if left > 0 else change >= pocket_room(st))
 
 def pocket_plan(st, pockets, feeds_left, fresh, r):
     """Pay r units from the pocket, simulating pocket_pay's own choices: fewest feeds first, then payments of as
@@ -655,6 +663,24 @@ def cmd_status(_):
     for e in st['events']: print('  -', e)
 
 
+def cmd_refund(a, be=None):
+    """Sealing failed or was abandoned before the split went out: send the deposit back with the deposit key."""
+    st = load(); be = be or backend(st['network']); net = NETS[st['network']][0]
+    if st['stage'] not in ('await_deposit', 'split', 'sign') or not st.get('dep_key'):
+        sys.exit('refund only works before the split is broadcast; after that use close')
+    us = [u for u in be.utxos(st['dep_addr']) if u.get('status', {}).get('confirmed', True)]
+    if not us: sys.exit('nothing confirmed at the deposit address')
+    tx = Tx(2, 0)
+    for u in us: tx.inputs.append(Input(u['txid'], u['vout'], NO_REL))
+    total = sum(u['value'] for u in us); fee = st['feerate'] * (11 + 68 * len(us) + 43)
+    tx.outputs.append((total - fee, script_of_address(st['ret'], net)))
+    code = b'\x76\xa9\x14' + hash160(st['dep_pub']) + b'\x88\xac'
+    for k, u in enumerate(us):
+        tx.inputs[k].witness = [ecc.der(*ecc.sign(st['dep_key'], tx.bip143_digest(k, code, u['value']))), st['dep_pub']]
+    raw = tx.serialize().hex()
+    st['stage'] = 'refunded'; st['txs']['refund'] = dict(txid=tx.txid(), raw=raw); save(st)   # the split must never go out now
+    be.broadcast(raw); log(f'refund broadcast: {total - fee:,} sats to {st["ret"]}: {tx.txid()}')
+
 def cmd_sweep(a, be=None):
     st = load(); be = be or backend(st['network']); net = NETS[st['network']][0]
     for u in st['pocket']:
@@ -718,9 +744,9 @@ def main():
     r = s.add_parser('run'); r.add_argument('--skip-unpayable', action='store_true',
         help='record a withdrawal the vault cannot pay as skipped and go on')
     w = s.add_parser('withdraw'); w.add_argument('amount', type=int, help='sats, in steps of the vault unit')
-    s.add_parser('close'); s.add_parser('status'); s.add_parser('sweep')
+    s.add_parser('close'); s.add_parser('status'); s.add_parser('sweep'); s.add_parser('refund')
     a = p.parse_args(); set_dir(a.dir)
-    {'plan': cmd_plan, 'run': cmd_run, 'status': cmd_status, 'sweep': cmd_sweep, 'selftest': cmd_selftest, 'withdraw': cmd_withdraw, 'close': cmd_close}[a.cmd](a)
+    {'plan': cmd_plan, 'run': cmd_run, 'status': cmd_status, 'sweep': cmd_sweep, 'selftest': cmd_selftest, 'withdraw': cmd_withdraw, 'close': cmd_close, 'refund': cmd_refund}[a.cmd](a)
 
 
 if __name__ == '__main__':

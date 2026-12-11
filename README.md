@@ -110,6 +110,10 @@ bash gpu/run_vaultop_gpu_tests.sh             # about 3 h on an NVIDIA L4
 - **This folder (kit v5):** the current kit. Deposit any amount up to about 1.25 BTC, withdraw any amount at any time, `close` to take the rest. Level 80 only on mainnet. Passed a crash test at every state save on a local node (`results/crash_test_v5.jsonl`); it has not yet run on mainnet.
 - **`mainnet-trial-2026-12-10/` (kit v3):** the exact code that ran the mainnet trial on 10 December 2026 (fixed plan, four withdrawals), kept unchanged so anyone can check the trial against the code. Its crash test (138 of 138 cases) is in `results/crash_test_v3_mainnet_trial.jsonl`. Superseded by v5: do not use it for new vaults.
 
+## Licence
+
+No licence is granted. The code and results are published for review: you may read them and run them to check the paper's claims. For any other use, contact inquiries@vaultop.com.
+
 ## Status
 
 Research release. Experimental and unaudited: small amounts only.

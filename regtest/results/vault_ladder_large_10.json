@@ -1,0 +1,151 @@
+{
+ "shape": "ladder",
+ "pattern": "large",
+ "seed": 10,
+ "test_level": 64,
+ "config": {
+  "ladder": {
+   "20": 3,
+   "10": 2,
+   "5": 2,
+   "2": 4,
+   "1": 2
+  },
+  "f": 0,
+  "feeds": 0
+ },
+ "results": [
+  {
+   "step": "1",
+   "test": "vault planned for the pattern",
+   "passed": true,
+   "detail": "5 chains, 13 locks, 100 units (ladder 3x20, ladder 2x10, ladder 2x5, ladder 4x2, ladder 2x1)"
+  },
+  {
+   "step": "1",
+   "test": "split confirmed before any key-destroyed signing (gate >= 6)",
+   "passed": true,
+   "detail": "6 confirmations"
+  },
+  {
+   "step": "1",
+   "test": "late deposit to the consumed address detected and reported, not signed over",
+   "passed": true,
+   "detail": "1 unexpected output, 0.0001 BTC"
+  },
+  {
+   "step": "2",
+   "test": "every lock script unique",
+   "passed": true,
+   "detail": "13 lock scripts"
+  },
+  {
+   "step": "2",
+   "test": "every destination script unique",
+   "passed": true,
+   "detail": "13 destination scripts"
+  },
+  {
+   "step": "2",
+   "test": "no key shared across destination scripts",
+   "passed": true,
+   "detail": "117 keys"
+  },
+  {
+   "step": "2",
+   "test": "no script is both a lock and a destination; deposit address not reused as either",
+   "passed": true,
+   "detail": ""
+  },
+  {
+   "step": "3",
+   "test": "every chain ground forward and signed before any broadcast",
+   "passed": true,
+   "detail": "13 releases, 573,321 tries in 1 s at test level 64; production levels [88.09]"
+  },
+  {
+   "step": "3",
+   "test": "validator: one release per lock",
+   "passed": true,
+   "detail": ""
+  },
+  {
+   "step": "3",
+   "test": "validator: every release pays only the receiving set, its next lock and one 240-sat anchor",
+   "passed": true,
+   "detail": ""
+  },
+  {
+   "step": "3",
+   "test": "validator: consensus library accepts every release witness",
+   "passed": true,
+   "detail": "13 witnesses"
+  },
+  {
+   "step": "3",
+   "test": "validator: split signature valid against its deposit output",
+   "passed": true,
+   "detail": ""
+  },
+  {
+   "step": "3",
+   "test": "chain secrets deleted; only finalized release bytes remain",
+   "passed": true,
+   "detail": ""
+  },
+  {
+   "step": "4",
+   "test": "withdrawals served until the vault was empty",
+   "passed": true,
+   "detail": "4 requests: 3 exact from the ladder, 0 exact through the pocket, 0 from earlier overshoot; 75.0% exact; overshoot 2 units"
+  },
+  {
+   "step": "4",
+   "test": "every pre-signed release confirmed with its stored bytes; no lock left unspent",
+   "passed": true,
+   "detail": "13/13 confirmed"
+  },
+  {
+   "step": "4",
+   "test": "all ladder value reached the owner destination scripts",
+   "passed": true,
+   "detail": "100 units"
+  },
+  {
+   "step": "4",
+   "test": "every unit left the vault: owner destinations plus exact pocket payments equal the 100-unit vault",
+   "passed": true,
+   "detail": "100 units to the owner, 0 units paid exactly from the pocket, 0 pocket UTXO left holding 0 sats of fee budget"
+  },
+  {
+   "step": "2",
+   "test": "destination: clawback by 2 of 3 recovery keys accepted at once",
+   "passed": true,
+   "detail": "accepted"
+  },
+  {
+   "step": "2",
+   "test": "destination: one recovery key plus an owner key refused on the clawback path",
+   "passed": true,
+   "detail": "mempool-script-verify-flag-failed (Signature must be zero for failed CHECK(MULTI)SIG operation)"
+  },
+  {
+   "step": "2",
+   "test": "destination: owner and heirs paths refused at 1 confirmation",
+   "passed": true,
+   "detail": "owner non-BIP68-final, heirs non-BIP68-final"
+  },
+  {
+   "step": "2",
+   "test": "destination: owner path accepted at 3 confirmations; heirs still refused",
+   "passed": true,
+   "detail": "owner accepted, heirs non-BIP68-final"
+  },
+  {
+   "step": "2",
+   "test": "destination: heirs path accepted at 6 confirmations",
+   "passed": true,
+   "detail": "accepted"
+  }
+ ]
+}

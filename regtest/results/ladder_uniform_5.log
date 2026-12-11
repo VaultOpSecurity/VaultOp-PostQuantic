@@ -1,0 +1,25 @@
+node: /Satoshi:32.1.0/ | shape ladder, pattern uniform, seed 5, test level 64
+PASS  [1] vault planned for the pattern - 5 chains, 20 locks, 100 units (ladder 2x20, ladder 2x10, ladder 4x5, ladder 8x2, ladder 4x1)
+PASS  [1] split confirmed before any key-destroyed signing (gate >= 6) - 6 confirmations
+PASS  [1] late deposit to the consumed address detected and reported, not signed over - 1 unexpected output, 0.0001 BTC
+PASS  [2] every lock script unique - 20 lock scripts
+PASS  [2] every destination script unique - 20 destination scripts
+PASS  [2] no key shared across destination scripts - 180 keys
+PASS  [2] no script is both a lock and a destination; deposit address not reused as either
+PASS  [3] every chain ground forward and signed before any broadcast - 20 releases, 763,865 tries in 2 s at test level 64; production levels [88.09]
+PASS  [3] validator: one release per lock
+PASS  [3] validator: every release pays only the receiving set, its next lock and one 240-sat anchor
+PASS  [3] validator: consensus library accepts every release witness - 20 witnesses
+PASS  [3] validator: split signature valid against its deposit output
+PASS  [3] chain secrets deleted; only finalized release bytes remain
+PASS  [4] withdrawals served until the vault was empty - 6 requests: 6 exact from the ladder, 0 exact through the pocket, 0 from earlier overshoot; 100.0% exact; overshoot 0 units
+PASS  [4] every pre-signed release confirmed with its stored bytes; no lock left unspent - 20/20 confirmed
+PASS  [4] all ladder value reached the owner destination scripts - 100 units
+PASS  [4] every unit left the vault: owner destinations plus exact pocket payments equal the 100-unit vault - 100 units to the owner, 0 units paid exactly from the pocket, 0 pocket UTXO left holding 0 sats of fee budget
+PASS  [2] destination: clawback by 2 of 3 recovery keys accepted at once - accepted
+PASS  [2] destination: one recovery key plus an owner key refused on the clawback path - mempool-script-verify-flag-failed (Signature must be zero for failed CHECK(MULTI)SIG operation)
+PASS  [2] destination: owner and heirs paths refused at 1 confirmation - owner non-BIP68-final, heirs non-BIP68-final
+PASS  [2] destination: owner path accepted at 3 confirmations; heirs still refused - owner accepted, heirs non-BIP68-final
+PASS  [2] destination: heirs path accepted at 6 confirmations - accepted
+
+22/22 checks passed in 3 s

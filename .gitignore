@@ -1,0 +1,13 @@
+# Local vault state, keys, backups and test outputs
+trial/
+state.pkl*
+*.pkl
+*.pkl.*
+*.key
+*.pem
+.env
+.env.*
+/tests/crash_results/
+__pycache__/
+*.pyc
+/PQSB/

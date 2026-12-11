@@ -5,4 +5,7 @@
 
 Each line is one case: `codes` are the exit codes of the commands run (9 = the planned crash), `returned` is what came back to the owner's address in sats, `signatures` counts one-time signatures made, and `signed_twice` counts locks with two different signed transactions (always 0).
 
+- `VaultOp_Test_Report_v5.2_ed4.pdf`: the regtest test report cited in the paper (fourth edition, 8 December 2026): protocol checks, key memory, ledger under faults, reorganizations, validator fuzzing, watchtower and relay across Bitcoin Core releases.
+- `vaultop_gpu_results.tar.gz`: logs of the level-88 GPU runs (fixed-nSequence release, three-step chain and pocket payments, Espresso's demo at 88.09 bits) on an NVIDIA L4, with the solver's measured rate.
+
 The mainnet trial itself (10 December 2026): `mainnet_trial_2026-12-10.md`, with every transaction id, and the full report `VaultOp_Mainnet_Trial_Report_2026-12-10.pdf`.

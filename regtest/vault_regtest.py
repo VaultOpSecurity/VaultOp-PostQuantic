@@ -136,9 +136,9 @@ try:
         ch['level'] = level_for(ch['units'])
         ch['locks'] = [_p2wsh_lock(TEST_LEVEL, test=False) for _ in range(ch['n'])]
     total_units = sum(ch['units'] for ch in chains)
+    shape_desc = ', '.join(f"{c['kind']} {c['n']}x{c['d']}" for c in chains)   # Python 3.10+: no nested quotes
     record('1', 'vault planned for the pattern', total_units == 100,
-           f"{len(chains)} chains, {sum(ch['n'] for ch in chains)} locks, {total_units} units "
-           f"({', '.join(f'{ch['kind']} {ch['n']}x{ch['d']}' for ch in chains)})")
+           f"{len(chains)} chains, {sum(ch['n'] for ch in chains)} locks, {total_units} units ({shape_desc})")
 
     split_fee = 5_000
     deposit = sum(ch['value'] for ch in chains) + split_fee

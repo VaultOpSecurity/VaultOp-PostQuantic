@@ -3,7 +3,7 @@
 Flow: (1) initiate the vault and split, (2) sending and receiving wallets without crossover,
 (3) security level per lock, then forward grinding and key deletion, (4) publication of withdrawals.
 
-Run from Espresso's implementation-app directory:
+Run from the repository root, after setup.sh:
     PQSB_HOME=... BITCOIN_BIN=... python3 regtest/vault_regtest.py SHAPE PATTERN SEED
 SHAPE is 'ladder' (ladder only) or 'feeder' (ladder plus feeder and pocket).
 Amounts use a unit of 100,000 sats for each 'BTC' of the 100-unit reference vault.

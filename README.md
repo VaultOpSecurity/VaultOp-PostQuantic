@@ -97,7 +97,7 @@ bash setup.sh                                 # Espresso PQSB at commit 4fac166,
 export PQSB_HOME=$PWD/PQSB/pqai-btc-everything/implementation-app
 python3 regtest/vault_regtest.py ladder uniform 1
 python3 regtest/vault_regtest.py feeder lognormal 1
-python3 planner/search.py small 1             # Table 2; 5 = fee floor
+python3 planner/search.py small 1             # one row of Table 2; second argument = smallest step (1 or 5)
 python3 regtest/g15_fixed_sequence.py 88 10
 python3 regtest/g13_g14_chains.py 88 5
 bash gpu/run_vaultop_gpu_tests.sh             # about 3 h on an NVIDIA L4

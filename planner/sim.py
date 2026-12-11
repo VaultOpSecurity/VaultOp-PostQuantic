@@ -34,12 +34,12 @@ def pick(counts, target):
 
 def run(cfg, pat, rng, V=100):
     counts = dict(cfg['ladder']); f = cfg['f']; feeds = cfg['feeds']
-    W = 0; pocket = []; st = dict(req=0, ladder_exact=0, exact=0, single=0, txs=0, excess=0, peak=0)
+    W = 0; pocket = []; st = dict(req=0, ladder_exact=0, exact=0, single=0, txs=0, excess=0, peak=0, wallet=0)
     while True:
         total = W + sum(d*c for d, c in counts.items()) + sum(pocket) + f*feeds
         if total <= 0: break
         a = min(pattern(pat, rng), total); st['req'] += 1
-        if W >= a: W -= a; st['ladder_exact'] += 1; st['exact'] += 1; st['single'] += 1; continue
+        if W >= a: W -= a; st['wallet'] += 1; st['ladder_exact'] += 1; st['exact'] += 1; st['single'] += 1; continue
         need = a - W; W = 0
         m = sums(counts)
         if (m >> need) & 1:
@@ -88,10 +88,12 @@ def run(cfg, pat, rng, V=100):
     return st
 
 def evaluate(cfg, pat, n=300, seed=1):
-    rng = random.Random(seed); agg = dict(req=0, ladder_exact=0, exact=0, single=0, txs=0, excess=0, peak=0)
+    rng = random.Random(seed); agg = dict(req=0, ladder_exact=0, exact=0, single=0, txs=0, excess=0, peak=0, wallet=0)
     for _ in range(n):
         s = run(cfg, pat, rng)
         for k in agg: agg[k] = max(agg[k], s[k]) if k == 'peak' else agg[k] + s[k]
     r = agg['req']
-    return dict(ladder=agg['ladder_exact']/r, exact=agg['exact']/r, single=agg['single']/r,
+    # vault / vault_total exclude withdrawals paid from earlier overshoot already in the owner's wallet (paper §3)
+    return dict(vault=(agg['ladder_exact']-agg['wallet'])/r, vault_total=(agg['exact']-agg['wallet'])/r,
+                ladder=agg['ladder_exact']/r, exact=agg['exact']/r, single=agg['single']/r,
                 tx_per_req=agg['txs']/r, excess=agg['excess']/n, peak=agg['peak'])

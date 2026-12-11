@@ -13,6 +13,7 @@ __pycache__/
 /PQSB/
 # outputs the paper's scripts write where they run
 /best_*.json
+/planner/best_*.json
 /stats_*.json
 /vault_*.json
 /gpu/out/

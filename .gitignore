@@ -11,3 +11,8 @@ state.pkl*
 __pycache__/
 *.pyc
 /PQSB/
+# outputs the paper's scripts write where they run
+/best_*.json
+/stats_*.json
+/vault_*.json
+/gpu/out/

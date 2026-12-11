@@ -87,6 +87,24 @@ Fees are paid per transaction, not per amount. Each release or pocket payment is
 
 The trial ran on a Windows laptop at level 80 with a 109,000-sat deposit. It paid withdrawals of 15,000, 7,000, 17,995 and 10,000 sats, and the chain keys were destroyed 6 minutes before the split was broadcast. Split: `bc73fe886c8a0374c110ddb5b9a619b79ed77f82dd8c69bdfd8013aa22238159` (view at mempool.space/tx/<txid>). Every transaction, the accounting and the full report are in `results/`.
 
+## Reproducing the paper
+
+The paper's regtest, planner and GPU experiments are in `regtest/`, `planner/` and `gpu/`. They use the same Espresso PQSB checkout as the kit:
+
+```
+# Bitcoin Core v32.1 built from source; BITCOIN_BIN points at its binaries
+bash setup.sh                                 # Espresso PQSB at commit 4fac166, solver and verifier
+export PQSB_HOME=$PWD/PQSB/pqai-btc-everything/implementation-app
+python3 regtest/vault_regtest.py ladder uniform 1
+python3 regtest/vault_regtest.py feeder lognormal 1
+python3 planner/search.py small 1             # Table 2; 5 = fee floor
+python3 regtest/g15_fixed_sequence.py 88 10
+python3 regtest/g13_g14_chains.py 88 5
+bash gpu/run_vaultop_gpu_tests.sh             # about 3 h on an NVIDIA L4
+```
+
+`regtest/results/` holds the logs and JSON of the paper's 65 complete vaults. At level 88 the two chain scripts need a GPU; at level 64 or 72 they run on a CPU in seconds (for example `python3 regtest/g15_fixed_sequence.py 64 2`).
+
 ## Versions
 
 - **This folder (kit v5):** the current kit. Deposit any amount up to about 1.25 BTC, withdraw any amount at any time, `close` to take the rest. Level 80 only on mainnet. Passed a crash test at every state save on a local node (`results/crash_test_v5.jsonl`); it has not yet run on mainnet.
